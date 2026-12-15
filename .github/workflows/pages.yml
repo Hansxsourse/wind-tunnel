@@ -1,0 +1,35 @@
+# Publishes the site in release "site" (site.tar.gz: the page and its results, built elsewhere)
+# to GitHub Pages. Runs when started by hand (after a new site.tar.gz is uploaded) or on a push.
+name: pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Get the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download site --repo "$GITHUB_REPOSITORY" --pattern site.tar.gz
+          mkdir site
+          tar -xzf site.tar.gz -C site
+          test -f site/index.html && test -f site/data/index.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
